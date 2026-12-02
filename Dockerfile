@@ -21,6 +21,11 @@ ENV HF_HUB_OFFLINE=1
 
 WORKDIR /app
 COPY chief_voice_server.py start.sh /app/
+# voice refs: 24 kHz mono (exactly what Chatterbox resamples them to), stored as lossless
+# FLAC (GitHub's web upload limit) and turned back into <voice>_ref.wav here.
+COPY refs_flac/ /tmp/refs_flac/
+RUN mkdir -p /app/refs && python -c "import glob,os,soundfile as sf; [sf.write('/app/refs/'+os.path.basename(f)[:-5]+'.wav', *sf.read(f, dtype='int16'), subtype='PCM_16') for f in glob.glob('/tmp/refs_flac/*.flac')]" \
+    && ls -la /app/refs && rm -rf /tmp/refs_flac
 RUN chmod +x /app/start.sh
 EXPOSE 80
 CMD ["/app/start.sh"]
